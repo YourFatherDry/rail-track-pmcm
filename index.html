@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RailTrack PM &amp; CM — Open-Source Track Maintenance Tracker</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --pm: #0284c7;
+      --cm: #dc2626;
+      --ok: #16a34a;
+      --warn: #d97706;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: var(--primary); color: #fff; padding: 18px 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header span { font-size: 0.85rem; color: #cbd5e1; }
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; margin-top: 4px; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    input, select {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 0.9rem; background: #fff;
+    }
+    .btn {
+      padding: 9px 14px; border: none; border-radius: 6px; cursor: pointer;
+      font-weight: 600; font-size: 0.88rem;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid var(--border); color: var(--text); }
+    .btn-sm { padding: 4px 8px; font-size: 0.78rem; }
+    .toolbar { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filters select, .filters input { width: auto; min-width: 130px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: #f8fafc; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; }
+    td.desc { white-space: normal; min-width: 220px; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+    .b-PM { background: #e0f2fe; color: var(--pm); }
+    .b-CM { background: #fee2e2; color: var(--cm); }
+    .b-Open { background: #fef3c7; color: var(--warn); }
+    .b-InProgress { background: #dbeafe; color: var(--accent); }
+    .b-Completed { background: #dcfce7; color: var(--ok); }
+    .p-Critical { color: var(--cm); font-weight: 700; }
+    .p-High { color: var(--warn); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>RailTrack PM &amp; CM Manager</h1>
+      <span>Open-Source Permanent Way &amp; Railway Track Maintenance Tracker</span>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-outline" onclick="exportCSV()">Export CSV</button>
+      <button class="btn btn-outline" onclick="resetDemo()">Reset Demo Data</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="kpi-grid">
+      <div class="card"><div class="kpi-label">Total Work Orders</div><div class="kpi-value" id="kpiTotal">0</div></div>
+      <div class="card"><div class="kpi-label">Open CM (Defects)</div><div class="kpi-value" style="color:var(--cm)" id="kpiOpenCM">0</div></div>
+      <div class="card"><div class="kpi-label">Scheduled PM</div><div class="kpi-value" style="color:var(--pm)" id="kpiOpenPM">0</div></div>
+      <div class="card"><div class="kpi-label">Completed</div><div class="kpi-value" style="color:var(--ok)" id="kpiDone">0</div></div>
+    </section>
+
+    <section class="card" style="margin-bottom:20px;">
+      <h3 style="margin-top:0;">Create PM / CM Work Order</h3>
+      <form id="woForm" class="grid-form">
+        <div>
+          <label>Type</label>
+          <select id="type" required>
+            <option value="PM">PM (Preventive)</option>
+            <option value="CM">CM (Corrective)</option>
+          </select>
+        </div>
+        <div>
+          <label>Track / Bound</label>
+          <select id="bound" required>
+            <option value="Outbound">Outbound (OB)</option>
+            <option value="Inbound">Inbound (IB)</option>
+            <option value="Depot">Depot / Stabling</option>
+          </select>
+        </div>
+        <div>
+          <label>Chainage (e.g. CH 0+450)</label>
+          <input id="chainage" placeholder="CH 1+200" required />
+        </div>
+        <div>
+          <label>Track Component</label>
+          <select id="component" required>
+            <option value="Running Rail">Running Rail</option>
+            <option value="Power Rail">Power Rail / Conductor</option>
+            <option value="Fastening System">Fastening System</option>
+            <option value="Turnout / Switch">Turnout / Switch</option>
+            <option value="Track Bed / Plinth">Track Bed / Plinth</option>
+          </select>
+        </div>
+        <div>
+          <label>Priority</label>
+          <select id="priority" required>
+            <option value="Normal">Normal</option>
+            <option value="High">High</option>
+            <option value="Critical">Critical</option>
+          </select>
+        </div>
+        <div>
+          <label>Due Date</label>
+          <input id="dueDate" type="date" required />
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label>Inspection / Defect Description</label>
+          <input id="description" placeholder="e.g., Power rail wear depth check or rail clip torque inspection" required />
+        </div>
+        <div>
+          <button type="submit" class="btn btn-primary">+ Add Work Order</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="toolbar">
+        <h3 style="margin:0;">Maintenance Log</h3>
+        <div class="filters">
+          <input id="searchBox" placeholder="Search chainage / desc..." oninput="render()" />
+          <select id="filterType" onchange="render()">
+            <option value="ALL">All Types</option>
+            <option value="PM">PM Only</option>
+            <option value="CM">CM Only</option>
+          </select>
+          <select id="filterStatus" onchange="render()">
+            <option value="ALL">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>WO ID</th>
+              <th>Type</th>
+              <th>Bound</th>
+              <th>Chainage</th>
+              <th>Component</th>
+              <th>Description</th>
+              <th>Priority</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="woTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "railtrack_pmcm_v1";
+    const SAMPLE_DATA = [
+      { id: "PM-2026-001", type: "PM", bound: "Outbound", chainage: "CH 0+250", component: "Power Rail", description: "Monthly power rail wear depth & alignment measurement", priority: "Normal", dueDate: "2026-12-20", status: "Open" },
+      { id: "CM-2026-002", type: "CM", bound: "Inbound", chainage: "CH 1+140", component: "Fastening System", description: "Replace 2 loosened elastic rail clips and re-torque bolts", priority: "High", dueDate: "2026-12-16", status: "In Progress" },
+      { id: "CM-2026-003", type: "CM", bound: "Outbound", chainage: "CH 1+680", component: "Turnout / Switch", description: "Switch blade clearance out of tolerance; schedule adjustment", priority: "Critical", dueDate: "2026-12-15", status: "Open" },
+      { id: "PM-2026-004", type: "PM", bound: "Depot", chainage: "CH 0+050", component: "Track Bed / Plinth", description: "Quarterly drainage and concrete plinth crack visual check", priority: "Normal", dueDate: "2026-12-10", status: "Completed" }
+    ];
+
+    let orders = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || [...SAMPLE_DATA];
+
+    function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(orders)); }
+
+    function nextId(type) {
+      const year = new Date().getFullYear();
+      const num = String(orders.length + 1).padStart(3, "0");
+      return `${type}-${year}-${num}`;
+    }
+
+    document.getElementById("woForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const type = document.getElementById("type").value;
+      orders.unshift({
+        id: nextId(type),
+        type,
+        bound: document.getElementById("bound").value,
+        chainage: document.getElementById("chainage").value.trim(),
+        component: document.getElementById("component").value,
+        description: document.getElementById("description").value.trim(),
+        priority: document.getElementById("priority").value,
+        dueDate: document.getElementById("dueDate").value,
+        status: "Open"
+      });
+      save();
+      e.target.reset();
+      render();
+    });
+
+    function cycleStatus(id) {
+      const flow = ["Open", "In Progress", "Completed"];
+      const item = orders.find(o => o.id === id);
+      if (!item) return;
+      item.status = flow[(flow.indexOf(item.status) + 1) % flow.length];
+      save();
+      render();
+    }
+
+    function removeOrder(id) {
+      orders = orders.filter(o => o.id !== id);
+      save();
+      render();
+    }
+
+    function resetDemo() {
+      orders = [...SAMPLE_DATA];
+      save();
+      render();
+    }
+
+    function exportCSV() {
+      const headers = ["WO ID","Type","Bound","Chainage","Component","Description","Priority","Due Date","Status"];
+      const rows = orders.map(o => [o.id, o.type, o.bound, o.chainage, o.component, `"${o.description.replace(/"/g, '""')}"`, o.priority, o.dueDate, o.status]);
+      const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "railtrack-pmcm-log.csv";
+      link.click();
+    }
+
+    function render() {
+      const q = document.getElementById("searchBox").value.toLowerCase();
+      const fType = document.getElementById("filterType").value;
+      const fStatus = document.getElementById("filterStatus").value;
+
+      const filtered = orders.filter(o =>
+        (fType === "ALL" || o.type === fType) &&
+        (fStatus === "ALL" || o.status === fStatus) &&
+        (`${o.id} ${o.chainage} ${o.component} ${o.description}`.toLowerCase().includes(q))
+      );
+
+      document.getElementById("kpiTotal").textContent = orders.length;
+      document.getElementById("kpiOpenCM").textContent = orders.filter(o => o.type === "CM" && o.status !== "Completed").length;
+      document.getElementById("kpiOpenPM").textContent = orders.filter(o => o.type === "PM" && o.status !== "Completed").length;
+      document.getElementById("kpiDone").textContent = orders.filter(o => o.status === "Completed").length;
+
+      const tbody = document.getElementById("woTable");
+      tbody.innerHTML = filtered.map(o => `
+        <tr>
+          <td><strong>${o.id}</strong></td>
+          <td><span class="badge b-${o.type}">${o.type}</span></td>
+          <td>${o.bound}</td>
+          <td>${o.chainage}</td>
+          <td>${o.component}</td>
+          <td class="desc">${o.description}</td>
+          <td class="p-${o.priority}">${o.priority}</td>
+          <td>${o.dueDate}</td>
+          <td><span class="badge b-${o.status.replace(/\s+/g, "")}">${o.status}</span></td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="cycleStatus('${o.id}')">Next Status</button>
+            <button class="btn btn-outline btn-sm" onclick="removeOrder('${o.id}')">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    render();
+  </script>
+</body>
+</html>
